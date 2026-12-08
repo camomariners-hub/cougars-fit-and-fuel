@@ -29,7 +29,7 @@ npm test
 1. Create a project at supabase.com.
 2. Turn off **Authentication > Sign In / Providers > Confirm email**.
 3. Open **SQL Editor**, paste all of `supabase/schema.sql`, and run it.
-4. Copy the project URL and anon key from **Project Settings > API** into `js/config.js`.
+4. Copy the project URL and publishable key from **Project Settings > API Keys** into `js/config.js`.
 
 ## Turn on the AI planner (optional)
 

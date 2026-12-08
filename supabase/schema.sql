@@ -38,6 +38,9 @@ create table if not exists public.checks (
   unique (plan_id, item)
 );
 
+-- Logged-in students may use these tables; the policies below limit them to their own rows.
+grant select, insert, update, delete on public.profiles, public.plans, public.checks to authenticated;
+
 alter table public.profiles enable row level security;
 alter table public.plans enable row level security;
 alter table public.checks enable row level security;
