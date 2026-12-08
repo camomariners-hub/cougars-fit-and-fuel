@@ -1,7 +1,6 @@
 // Builds a week: a workout and a full day of food for each day, with carbs following training load.
-// Runs in the browser and on the server (api/generate-plan.js), so it imports nothing browser-only.
 import {
-  GYMS, DIETS, EXERCISES, MEALS, GROCERIES, SLOTS, DAY_NAMES, exerciseById, mealById,
+  GYMS, DIETS, EXERCISES, MEALS, GROCERIES, SLOTS, DAY_NAMES, mealById,
 } from './data.js';
 
 export const FREE_DAYS = 3;
@@ -163,9 +162,7 @@ function seedFrom(profile, salt) {
   return h >>> 0;
 }
 
-// picks (optional): per-day choices from the AI planner, { exercises: [ids], meals: { slot: id }, note }.
-// Anything missing or not allowed for this profile falls back to the built-in choice.
-export function buildWeek(profile, { salt = Date.now(), picks = null, source = 'planner' } = {}) {
+export function buildWeek(profile, { salt = Date.now() } = {}) {
   const rand = rng(seedFrom(profile, salt));
   const base = targetsFor(profile);
   const split = splitFor(profile);
@@ -175,21 +172,11 @@ export function buildWeek(profile, { salt = Date.now(), picks = null, source = '
   const days = split.map((type, i) => {
     const info = DAY_TYPES[type];
     const target = dayTarget(base, info.intensity);
-    const pick = picks?.[i] || {};
 
-    let exercises = pickExercises(type, profile, type === 'rest' || type === 'cardio' ? 0 : Math.floor(liftIndex++ / 2), rand);
-    if (Array.isArray(pick.exercises)) {
-      exercises = exercises.map((e, j) => {
-        const alt = exerciseById[pick.exercises[j]];
-        return alt && alt.pattern === e.pattern && allowedExercise(alt, profile) ? { ...e, id: alt.id } : e;
-      });
-    }
+    const exercises = pickExercises(type, profile, type === 'rest' || type === 'cardio' ? 0 : Math.floor(liftIndex++ / 2), rand);
 
     const meals = SLOTS.map((slot) => {
-      const chosen = mealById[pick.meals?.[slot]];
-      const meal = chosen && chosen.slot === slot && allowedMeal(chosen, profile)
-        ? { id: chosen.id, slot, servings: fitServings(chosen, target.kcal * SLOT_SHARE[slot]) }
-        : pickMeal(slot, target, info.intensity, profile, recent, rand);
+      const meal = pickMeal(slot, target, info.intensity, profile, recent, rand);
       if (meal) recent.push(meal.id);
       if (recent.length > 8 && profile.housing === 'campus') recent.shift();
       return meal;
@@ -205,11 +192,10 @@ export function buildWeek(profile, { salt = Date.now(), picks = null, source = '
       minutes: exercises.length ? Math.round(sessionMinutes(exercises) / 5) * 5 : 0,
       meals,
       target,
-      note: typeof pick.note === 'string' ? pick.note.slice(0, 220) : '',
     };
   });
 
-  return { version: 1, source, createdAt: new Date().toISOString(), profile: { ...profile }, base, days };
+  return { version: 1, createdAt: new Date().toISOString(), profile: { ...profile }, base, days };
 }
 
 // Swaps return a new plan. They pick the next option that fits, so pressing Swap again keeps cycling.
@@ -253,15 +239,4 @@ export function groceryList(plan) {
     return { id, ...g, packs, cost: +(packs * g.price).toFixed(2) };
   }).sort((a, b) => a.aisle.localeCompare(b.aisle) || a.name.localeCompare(b.name));
   return { items, total: +items.reduce((s, i) => s + i.cost, 0).toFixed(2) };
-}
-
-// What the AI planner is allowed to choose from, so it can only return things the app can show.
-export function candidatesFor(profile) {
-  const split = splitFor(profile);
-  return {
-    days: split.map((type, i) => ({ day: DAY_NAMES[i], type, intensity: DAY_TYPES[type].intensity, patterns: DAY_TYPES[type].patterns })),
-    exercises: EXERCISES.filter((e) => allowedExercise(e, profile)).map(({ id, name, pattern }) => ({ id, name, pattern })),
-    meals: MEALS.filter((x) => allowedMeal(x, profile)).map(({ id, name, slot, kcal, p, c, f, carb }) => ({ id, name, slot, kcal, protein: p, carbs: c, fat: f, carb })),
-    targets: targetsFor(profile),
-  };
 }

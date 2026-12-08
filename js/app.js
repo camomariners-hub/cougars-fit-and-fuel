@@ -272,18 +272,7 @@ function setupPage() {
 
 async function generate() {
   state.busy = true;
-  let plan = null;
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 45000);
-    const res = await fetch('/api/generate-plan', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ profile: state.profile }), signal: ctrl.signal,
-    });
-    clearTimeout(timer);
-    if (res.ok) plan = (await res.json()).plan;
-  } catch { /* fall through to the built-in planner */ }
-  if (!plan) plan = buildWeek(state.profile);
+  const plan = buildWeek(state.profile);
   const id = await store.savePlan(plan);
   state.plan = { id, data: plan };
   state.checks = new Set();
@@ -318,7 +307,7 @@ function weekPage() {
       <div>
         <p class="kicker">Week of ${weekOf(plan.createdAt)}</p>
         <h1>${state.profile.name ? `${esc(state.profile.name)}'s week` : 'Your week'}</h1>
-        <p class="lead-s">${esc(setupLine(plan.profile))}.${plan.source === 'ai' ? ' Picked by the AI planner.' : ''}</p>
+        <p class="lead-s">${esc(setupLine(plan.profile))}.</p>
       </div>
       <div class="week-side">
         <div class="progress" aria-label="${doneCount} of ${training.length} workouts done">
@@ -378,7 +367,6 @@ function dayPage(i) {
         <p class="kicker">${d.day}</p>
         <h1>${esc(d.name)}</h1>
         <p class="lead-s">${d.minutes ? `About ${d.minutes} minutes at ${esc(GYMS[plan.profile.gym].name)}.` : 'No lifting today. Walk to class, sleep well and eat your protein.'}</p>
-        ${d.note ? `<p class="coach">${esc(d.note)}</p>` : ''}
       </div>
       ${d.exercises.length ? `<button class="btn ${wDone ? 'ghost' : 'primary'}" data-check="w:${i}">${wDone ? 'Workout done. Undo' : 'Mark workout done'}</button>` : ''}
     </div>

@@ -58,15 +58,6 @@ test('grocery list totals packages for off-campus plans', () => {
   assert.ok(list.total > 20 && list.total < 200, `total ${list.total}`);
 });
 
-test('AI picks that are not allowed are ignored', () => {
-  const picks = [{ exercises: ['bb-squat'], meals: { breakfast: 'od-turkeypasta', lunch: 'ol-beanbowl' }, note: 'Go Cougs' }];
-  const plan = buildWeek({ ...base, gym: 'apartment', diets: ['vegan'], days: 3 }, { salt: 1, picks });
-  assert.notEqual(plan.days[0].exercises[0].id, 'bb-squat');
-  assert.equal(plan.days[0].meals[1].id, 'ol-beanbowl');
-  assert.notEqual(plan.days[0].meals[0].id, 'od-turkeypasta');
-  assert.equal(plan.days[0].note, 'Go Cougs');
-});
-
 test('targets scale with weight', () => {
   assert.ok(targetsFor({ ...base, weight: 200 }).kcal > targetsFor({ ...base, weight: 140 }).kcal);
 });
